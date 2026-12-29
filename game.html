@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>IDOL HOUSE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131d;color:white;font-family:Arial;overflow:hidden}
+#game{position:fixed;inset:0}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;z-index:3}
+.panel{background:#171c2bdc;padding:10px 13px;border:1px solid #ffffff30;border-radius:13px;font-size:13px}
+#rooms{position:fixed;top:65px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+button{background:#8b65e8;color:white;border:0;border-radius:12px;padding:11px;font-weight:bold;font-size:13px}
+#actions{position:fixed;right:10px;bottom:25px;display:flex;flex-direction:column;gap:8px;z-index:3}
+#controls{position:fixed;left:15px;bottom:25px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:4px;z-index:3}
+#controls button{padding:0;font-size:21px;background:#242b40dd;border:1px solid #ffffff40}
+#message{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#171c2bee;border:1px solid #aa8aff;padding:20px;border-radius:18px;width:85%;max-width:350px;text-align:center;z-index:5;display:none}
+#message button{margin:5px}
+#start{position:fixed;inset:0;background:#111522;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center}
+#startbox{padding:25px;width:90%;max-width:400px}
+input{padding:13px;border-radius:10px;border:0;width:100%;margin:12px 0;font-size:16px}
+h1{letter-spacing:5px;color:#c3a5ff}
+.small{font-size:11px;color:#c5c5d5}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="top">
+ <div class="panel">🏠 IDOL HOUSE<br><span id="round">Bölüm 1</span></div>
+ <div class="panel">⭐ Puan: <b id="score">0</b><br>🔎 İpuçları: <b id="clues">0</b></div>
+</div>
+
+<div id="rooms">
+ <button onclick="goRoom('Salon')">🛋 Salon</button>
+ <button onclick="goRoom('Mutfak')">🍽 Mutfak</button>
+ <button onclick="goRoom('Yatak Odası')">🛏 Yatak odası</button>
+ <button onclick="goRoom('Dans Stüdyosu')">💃 Dans stüdyosu</button>
+ <button onclick="goRoom('Bahçe')">🌳 Bahçe</button>
+ <button onclick="goRoom('Gizli Oda')">🔐 Gizli oda</button>
+</div>
+
+<div id="controls">
+ <span></span><button id="up">▲</button><span></span>
+ <button id="left">◀</button><button id="down">▼</button><button id="right">▶</button>
+</div>
+
+<div id="actions">
+ <button onclick="mission('mystery')">🔎 Gizemi çöz</button>
+ <button onclick="mission('alliance')">🤝 İttifak kur</button>
+ <button onclick="mission('dance')">💃 Dans kapışması</button>
+ <button onclick="mission('secret')">🕵️ Gizli görev</button>
+ <button onclick="nextRound()">⏭ Sonraki bölüm</button>
+</div>
+
+<div id="message">
+ <h2 id="mtitle">IDOL HOUSE</h2>
+ <p id="mtext"></p>
+ <div id="choices"></div>
+ <button onclick="closeMessage()">Kapat</button>
+</div>
+
+<div id="start">
+ <div id="startbox">
+  <h1>IDOL HOUSE</h1>
+  <p>Villaya hoş geldin!</p>
+  <input id="playername" placeholder="Karakterinin adı">
+  <button onclick="startGame()">OYUNA BAŞLA</button>
+  <p class="small">Görevleri tamamla, puan kazan ve finale kal!</p>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ab2c7);
+scene.fog=new THREE.Fog(0x9ab2c7,35,90);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+document.getElementById('game').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x555577,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-10,20,10);
+sun.castShadow=true;
+scene.add(sun);
+
+function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.85})}
+function box(x,y,z,sx,sy,sz,color){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;
+}
+function floor(x,z,sx,sz,color){
+ return box(x,-.15,z,sx,.3,sz,color);
+}
+
+// Villa
+floor(0,0,34,28,0xe0d8cf);
+box(0,3,-14,34,6,.5,0xf0e9e2);
+box(-17,3,0,.5,6,28,0xf0e9e2);
+box(17,3,0,.5,6,28,0xf0e9e2);
+box(0,3,14,34,6,.5,0xf0e9e2);
+
+// Interior walls
+box(-5,2,0,.25,4,12,0xd9c8bd);
+box(5,2,-4,.25,4,8,0xd9c8bd);
+box(0,2,6,10,4,.25,0xd9c8bd);
+box(10,2,5,7,4,.25,0xd9c8bd);
+
+// Furniture
+box(-11,.7,-7,4,1.4,2,0x9876a7);
+box(-11,1.5,-7,4,.4,.4,0xd8c1e5);
+box(-11,.3,-10,3,.6,1,0x6e506c);
+box(9,.6,-9,3,1.2,2,0xd4b3a0);
+box(9,1.3,-9,3,.3,2,0xf1d6c4);
+box(10,.6,8,5,1.2,2,0x8b6f91);
+box(10,1.3,8,5,.3,2,0xcbb4dd);
+
+// Bahçe
+floor(0,24,45,20,0x568b60);
+for(let i=0;i<9;i++){
+ let x=-19+i*5;
+ box(x,1,23,1,2,1,0x76513a);
+ let crown=new THREE.Mesh(new THREE.SphereGeometry(2,10,8),mat(0x397849));
+ crown.position.set(x,3,23);scene.add(crown);
+}
+
+// Oda isimleri
+function label(text,x,y,z){
+ const c=document.createElement('canvas');
+ c.width=512;c.height=128;
+ const ctx=c.getContext('2d');
+ ctx.fillStyle='#211a38';ctx.fillRect(0,0,512,128);
+ ctx.fillStyle='white';ctx.font='bold 42px Arial';
+ ctx.textAlign='center';ctx.fillText(text,256,80);
+ const tex=new THREE.CanvasTexture(c);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+ m.position.set(x,y,z);scene.add(m);
+}
+label('SALON',-11,3.5,-13.5);
+label('MUTFAK',10,3.5,-13.5);
+label('YATAK ODASI',10,3.5,13.5);
+label('DANS STÜDYOSU',-10,3.5,13.5);
+label('BAHÇE',0,3.5,23);
+
+// Human characters
+function human(name,x,z,shirt,skin=0xd9a27d){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,1.2,12),mat(shirt));
+ body.position.y=1.45;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),mat(skin));
+ head.position.y=2.35;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.4,16,8,0,Math.PI*2,0,Math.PI*.55),mat(0x29202a));
+ hair.position.y=2.48;g.add(hair);
+ for(let side of [-1,1]){
+  let arm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.95,8),mat(skin));
+  arm.position.set(side*.55,1.55,0);arm.rotation.z=side*-.2;g.add(arm);
+  let leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.9,8),mat(0x25283c));
+  leg.position.set(side*.23,.45,0);g.add(leg);
+ }
+ g.position.set(x,0,z);scene.add(g);
+ g.userData.name=name;
+ return g;
+}
+const player=human('Sen',-1,2,0x7d63ca);
+const npcs=[
+ human('Arda',-10,-5,0x333b67),
+ human('Miraç',10,-5,0x171717),
+ human('Civan',-10,9,0x9b536b),
+ human('Ece',10,9,0x4c927b)
+];
+const npcNames=['Arda','Miraç','Civan','Ece'];
+
+let score=0,clues=0,round=1,started=false;
+let pos=new THREE.Vector3(-1,2,0);
+let keys={};
+let speed=.14;
+let secretDone=false;
+
+function startGame(){
+ let n=document.getElementById('playername').value.trim()||'Oyuncu';
+ document.querySelector('#start').style.display='none';
+ player.userData.name=n;
+ started=true;
+ show('Hoş geldin '+n+'!','Villayı keşfet. Diğer yarışmacılarla tanış ve görevleri tamamla.');
+}
+function show(title,txt,buttons=[]){
+ document.getElementById('mtitle').textContent=title;
+ document.getElementById('mtext').textContent=txt;
+ const c=document.getElementById('choices');c.innerHTML='';
+ buttons.forEach(b=>{
+  const el=document.createElement('button');el.textContent=b.text;
+  el.onclick=()=>{b.action();closeMessage()};c.appendChild(el);
+ });
+ document.getElementById('message').style.display='block';
+}
+function closeMessage(){document.getElementById('message').style.display='none'}
+function update(){
+ document.getElementById('score').textContent=score;
+ document.getElementById('clues').textContent=clues;
+ document.getElementById('round').textContent='Bölüm '+round;
+}
+function addScore(n){score+=n;update()}
+function goRoom(room){
+ const spots={
+ 'Salon':[-11,0],'Mutfak':[10,-9],
+ 'Yatak Odası':[10,10],'Dans Stüdyosu':[-10,10],
+ 'Bahçe':[0,22],'Gizli Oda':[0,-11]
+ };
+ const p=spots[room];pos.set(p[0],2,p[1]);player.position.copy(pos);
+ show(room,'Buraya geldin. Etrafı keşfet ve görevlerini tamamla.');
+}
+function mission(type){
+ if(!started)return;
+ if(type==='mystery'){
+  const answers=[
+   {q:'Gizemli notta ne yazıyor?',a:['Güven herkesten önemlidir','Kimseye güvenme','Final yaklaşıyor'],right:0},
+   {q:'Villadaki ipucu neyi gösteriyor?',a:['Gizli odayı','Bahçeyi','Mutfağı'],right:0},
+   {q:'Finale giden yolun anahtarı nedir?',a:['İpuçları','Şans','Uyumak'],right:0}
+  ];
+  let q=answers[Math.min(clues,2)];
+  show('🔎 GİZEM',q.q,q.a.map((a,i)=>({text:a,action:()=>{
+   if(i===q.right){clues++;addScore(20);show('Doğru!','Bir ipucu daha buldun!')}
+   else show('Yanlış cevap','Biraz daha araştırmalısın.');
+  }})));
+ }
+ if(type==='alliance'){
+  const n=npcNames[Math.floor(Math.random()*4)];
+  show('🤝 İTTİFAK',n+' ile ittifak kurmak istiyor musun?',[
+   {text:'Kabul et',action:()=>{addScore(15);show('İttifak kuruldu!',n+' artık müttefikin!')}},
+   {text:'Reddet',action:()=>show('Karar verildi','Kendi yolunda devam ediyorsun.')}
+  ]);
+ }
+ if(type==='dance'){
+  show('💃 DANS KAPİŞMASI','Dans performansını seç!',[
+   {text:'Güçlü koreografi',action:()=>{addScore(25);show('Muhteşem!','Jüriden yüksek puan aldın!')}},
+   {text:'Serbest stil',action:()=>{addScore(15);show('Güzel performans!','Seyirciler seni alkışladı!')}}
+  ]);
+ }
+ if(type==='secret'){
+  if(secretDone){show('Gizli görev','Bu görevi zaten tamamladın.');return}
+  secretDone=true;
+  show('🕵️ GİZLİ GÖREV','Kimseye söylemeden gizli odaya git ve görevi tamamla.',[
+   {text:'Görevi kabul et',action:()=>{addScore(30);show('Görev tamamlandı!','Gizli görevden 30 puan kazandın!')}}
+  ]);
+ }
+}
+function nextRound(){
+ if(round>=5){
+  let winner=score>=100?'SEN! 🏆':'Arda 🏆';
+  show('BÜYÜK FİNAL',winner+' kazandı! Toplam puanın: '+score+' — Oyunu yeniden başlatmak için sayfayı yenile.');
+  return;
+ }
+ round++;
+ show('BÖLÜM '+round,'Yeni bölüm başladı! Görevleri tamamlayıp finale hazırlan.');
+ update();
+}
+function bind(id,key){
+ const el=document.getElementById(id);
+ el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false));
+}
+bind('up','up');bind('down','down');bind('left','left');bind('right','right');
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowUp'||e.key==='w')keys.up=true;
+ if(e.key==='ArrowDown'||e.key==='s')keys.down=true;
+ if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;
+ if(e.key==='ArrowRight'||e.key==='d')keys.right=true;
+});
+addEventListener('keyup',e=>{
+ if(['ArrowUp','w'].includes(e.key))keys.up=false;
+ if(['ArrowDown','s'].includes(e.key))keys.down=false;
+ if(['ArrowLeft','a'].includes(e.key))keys.left=false;
+ if(['ArrowRight','d'].includes(e.key))keys.right=false;
+});
+function animate(){
+ requestAnimationFrame(animate);
+ if(started){
+  if(keys.up)pos.z-=speed;
+  if(keys.down)pos.z+=speed;
+  if(keys.left)pos.x-=speed;
+  if(keys.right)pos.x+=speed;
+  pos.x=Math.max(-15,Math.min(15,pos.x));
+  pos.z=Math.max(-12,Math.min(27,pos.z));
+  player.position.copy(pos);
+  camera.position.lerp(new THREE.Vector3(pos.x,7,pos.z+9),.09);
+  camera.lookAt(pos.x,1.3,pos.z);
+ }else{
+  camera.position.set(0,18,32);camera.lookAt(0,0,0);
+ }
+ npcs.forEach((n,i)=>{n.rotation.y=Math.sin(Date.now()*.001+i)*.2});
+ renderer.render(scene,camera);
+}
+camera.position.set(0,18,32);camera.lookAt(0,0,0);
+animate();
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
