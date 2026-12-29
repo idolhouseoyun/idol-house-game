@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idol House</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171323;color:white;font-family:Arial,sans-serif;text-align:center}
+header{padding:22px;background:#302044}
+h1{margin:0;color:#f4b9ff;letter-spacing:3px}
+main{max-width:650px;margin:auto;padding:18px}
+.panel{background:#292139;border:1px solid #76558d;border-radius:18px;padding:18px;margin:14px 0}
+button,input{border:0;border-radius:10px;padding:13px;margin:5px;font-size:15px}
+button{background:#bd79d5;color:white;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.96)}
+input{width:80%;max-width:300px}
+#villa{display:none}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.room{background:#49365e;padding:25px 8px;border-radius:14px;cursor:pointer}
+.room:hover{background:#68477d}
+#message{min-height:55px;color:#f4c5ff}
+#score{color:#f8d77b}
+</style>
+</head>
+<body>
+<header>
+<h1>IDOL HOUSE</h1>
+<p>Bir ev. Bir sürü sır. Tek kazanan.</p>
+</header>
+
+<main>
+<div class="panel" id="start">
+<h2>Villaya hoş geldin!</h2>
+<p>Yarışmacı adını yaz:</p>
+<input id="playerName" placeholder="Adın...">
+<br>
+<button onclick="startGame()">VİLLAYA GİR</button>
+</div>
+
+<div id="villa">
+<div class="panel">
+<h2 id="welcome"></h2>
+<p id="score">Puan: 0</p>
+<p>📍 Şu an: <span id="currentRoom">Salon</span></p>
+</div>
+
+<div class="panel">
+<h3>🏡 IDOL HOUSE VİLLASI</h3>
+<div class="rooms">
+<div class="room" onclick="goRoom('Salon')">🛋️<br>Salon</div>
+<div class="room" onclick="goRoom('Mutfak')">🍽️<br>Mutfak</div>
+<div class="room" onclick="goRoom('Yatak Odası')">🛏️<br>Yatak Odası</div>
+<div class="room" onclick="goRoom('Bahçe')">🌴<br>Bahçe</div>
+<div class="room" onclick="goRoom('Dans Stüdyosu')">💃<br>Dans Stüdyosu</div>
+<div class="room" onclick="goRoom('Gizli Oda')">🔐<br>Gizli Oda</div>
+</div>
+</div>
+
+<div class="panel">
+<h3>🎮 GÖREVLER</h3>
+<p id="message">Bir odaya gir ve görevleri keşfet!</p>
+<button onclick="mystery()">🕵️ Gizemi çöz</button>
+<button onclick="alliance()">🤝 İttifak kur</button>
+<button onclick="dance()">💃 Dans kapışması</button>
+<button onclick="mission()">⚡ Gizli görev</button>
+</div>
+
+<div class="panel">
+<h3>🏆 FİNAL</h3>
+<p>Görevleri tamamla, puan topla ve finale ulaş!</p>
+<button onclick="finish()">FİNALİ BAŞLAT</button>
+</div>
+</div>
+</main>
+
+<script>
+let name="";
+let score=0;
+let room="Salon";
+let done={m:false,a:false,d:false,s:false};
+
+function startGame(){
+ name=document.getElementById("playerName").value.trim();
+ if(!name){alert("Önce adını yaz!");return;}
+ document.getElementById("start").style.display="none";
+ document.getElementById("villa").style.display="block";
+ document.getElementById("welcome").textContent="Hoş geldin, "+name+"!";
+}
+
+function goRoom(r){
+ room=r;
+ document.getElementById("currentRoom").textContent=r;
+ document.getElementById("message").textContent=r+" odasına geldin! Burada neler olacak?";
+}
+
+function addPoints(n,text){
+ score+=n;
+ document.getElementById("score").textContent="Puan: "+score;
+ document.getElementById("message").textContent=text+" +"+n+" puan!";
+}
+
+function mystery(){
+ if(done.m){alert("Bu görevi zaten yaptın!");return;}
+ let answer=prompt("Gizemli not: Evdeki sır hangi odada saklı? (Gizli Oda yaz)");
+ if(answer && answer.toLowerCase().trim()==="gizli oda"){
+  done.m=true;addPoints(30,"Gizemi çözdün!");
+ }else{
+  document.getElementById("message").textContent="Yanlış cevap! İpucunu tekrar düşün.";
+ }
+}
+
+function alliance(){
+ if(done.a){alert("İttifak görevini zaten yaptın!");return;}
+ done.a=true;addPoints(20,"Bir yarışmacıyla ittifak kurdun!");
+}
+
+function dance(){
+ if(done.d){alert("Dans görevini zaten yaptın!");return;}
+ done.d=true;addPoints(30,"Dans kapışmasını kazandın!");
+}
+
+function mission(){
+ if(done.s){alert("Gizli görevi zaten yaptın!");return;}
+ done.s=true;addPoints(20,"Gizli görevi tamamladın!");
+}
+
+function finish(){
+ if(!done.m||!done.a||!done.d||!done.s){
+  alert("Final için bütün görevleri tamamlamalısın!");
+  return;
+ }
+ document.getElementById("villa").innerHTML=
+ "<div class='panel'><h1>🏆 FİNAL</h1><h2>"+name+"</h2><p>Toplam puanın: "+score+"</p><h2>TEBRİKLER!</h2><p>IDOL HOUSE ŞAMPİYONUSUN!</p><button onclick='location.reload()'>YENİ OYUN</button></div>";
+}
+</script>
+</body>
+</html>
+
